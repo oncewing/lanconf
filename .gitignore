@@ -1,0 +1,20 @@
+# 빌드 결과물
+dist/
+*.exe
+*.build/
+*.onefile-build/
+
+# Python 캐시
+__pycache__/
+*.pyc
+*.pyo
+
+# adb 바이너리 (용량 큼, 별도 배포)
+adb/
+
+# IDE / 시스템
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+note.txt
