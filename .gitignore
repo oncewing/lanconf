@@ -12,9 +12,15 @@ __pycache__/
 # adb 바이너리 (용량 큼, 별도 배포)
 adb/
 
+# Node.js
+node_modules/
+package-lock.json
+package.json
+
 # IDE / 시스템
 .vscode/
 .idea/
 Thumbs.db
 desktop.ini
 note.txt
+~$*
