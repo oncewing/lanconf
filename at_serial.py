@@ -36,6 +36,12 @@ def openadb_success(resp):
     return bool(re.search(r'\$OPENADB\s*:\s*(Already\s+)?ON\b', resp, re.IGNORECASE))
 
 
+def openadb_already_on(resp):
+    """$OPENADB:Already ON — 이미 활성화 상태(자동 재부팅 없음)."""
+    import re
+    return bool(re.search(r'\$OPENADB\s*:\s*Already\s+ON\b', resp, re.IGNORECASE))
+
+
 def closeadb_success(resp):
     """$OPENADB:OFF 또는 $OPENADB:Already OFF 성공 여부."""
     import re
@@ -43,7 +49,12 @@ def closeadb_success(resp):
 
 
 def send_at_logged(ser, cmd, wait=3, log_fn=None):
-    return send_at(ser, cmd, wait)
+    if log_fn:
+        log_fn(f'  >> {cmd}')
+    resp = send_at(ser, cmd, wait)
+    if log_fn and resp.strip():
+        log_fn(f'  << {resp.strip()}')
+    return resp
 
 
 def _parse_imei(text):

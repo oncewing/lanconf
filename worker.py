@@ -10,7 +10,7 @@ import adb_ops
 import xml_editor
 
 REMOTE_CFG = '/data/mobileap_cfg.xml'
-REBOOT_WAIT = 30
+REBOOT_WAIT = 60
 
 
 class _Base(QThread):
@@ -66,17 +66,23 @@ class ConnectWorker(_Base):
 
         suffix = imei[-8:]
 
+        need_reboot_cmd = False
         r1 = at_serial.send_at_logged(ser, f'AT$OPENADB=on,Wnet@{suffix}', wait=5, log_fn=self._log)
         if at_serial.openadb_success(r1):
-            ser.close()
+            need_reboot_cmd = at_serial.openadb_already_on(r1)
         else:
             r2 = at_serial.send_at_logged(ser, f'AT$OPENADB=on,W-net{suffix}', wait=5, log_fn=self._log)
-            ser.close()
             if not at_serial.openadb_success(r2) and 'Authentication failed' in r2:
+                ser.close()
                 self.done.emit(False, 'ADB 활성화 실패 (인증 오류)')
                 return
+            need_reboot_cmd = True  # W-net 성공 시 항상 AT+CFUN=1,1 으로 재부팅
 
         self._log('단말 연결 설정을 완료하기 위해 재부팅 합니다.')
+        if need_reboot_cmd:
+            self._log('  (AT+CFUN=1,1 으로 재부팅 유도)')
+            at_serial.send_at_logged(ser, 'AT+CFUN=1,1', wait=3, log_fn=self._log)
+        ser.close()
         time.sleep(5)
         self._log('단말 재부팅 중 ...')
         ok = adb_ops.wait_for_device(timeout=REBOOT_WAIT, log_fn=self._log)
@@ -99,7 +105,7 @@ class ReadWorker(_Base):
         self._log('설정 읽는 중 ...')
         with tempfile.TemporaryDirectory() as tmpdir:
             local = os.path.join(tmpdir, 'mobileap_cfg.xml')
-            if not adb_ops.pull_file(REMOTE_CFG, local):
+            if not adb_ops.pull_file(REMOTE_CFG, local, log_fn=self._log):
                 self.done.emit(False, '설정 파일 읽기 실패')
                 return
             data, err = xml_editor.read_config(local)
@@ -128,7 +134,7 @@ class WriteWorker(_Base):
         self._log('설정 저장 중 ...')
         with tempfile.TemporaryDirectory() as tmpdir:
             local = os.path.join(tmpdir, 'mobileap_cfg.xml')
-            if not adb_ops.pull_file(REMOTE_CFG, local):
+            if not adb_ops.pull_file(REMOTE_CFG, local, log_fn=self._log):
                 self.done.emit(False, '설정 파일 읽기 실패')
                 return
             ok, err = xml_editor.modify_config(
@@ -138,10 +144,10 @@ class WriteWorker(_Base):
             if not ok:
                 self.done.emit(False, err)
                 return
-            if not adb_ops.push_file(local, REMOTE_CFG):
+            if not adb_ops.push_file(local, REMOTE_CFG, log_fn=self._log):
                 self.done.emit(False, '설정 파일 저장 실패')
                 return
-        adb_ops.shell('sync')
+        adb_ops.shell('sync', log_fn=self._log)
         self.done.emit(True, '설정 저장 완료')
 
 
