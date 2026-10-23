@@ -49,12 +49,7 @@ def closeadb_success(resp):
 
 
 def send_at_logged(ser, cmd, wait=3, log_fn=None):
-    if log_fn:
-        log_fn(f'  >> {cmd}')
-    resp = send_at(ser, cmd, wait)
-    if log_fn and resp.strip():
-        log_fn(f'  << {resp.strip()}')
-    return resp
+    return send_at(ser, cmd, wait)
 
 
 def _parse_imei(text):

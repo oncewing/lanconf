@@ -11,18 +11,13 @@ def _adb_exe():
 
 
 def _run(args, timeout=30, log_fn=None):
-    if log_fn:
-        log_fn(f'  >> adb {" ".join(args)}')
     try:
         r = subprocess.run(
             [_adb_exe()] + args,
             capture_output=True, text=True, timeout=timeout,
             creationflags=subprocess.CREATE_NO_WINDOW
         )
-        out = r.stdout + r.stderr
-        if log_fn and out.strip():
-            log_fn(f'  << {out.strip()}')
-        return out
+        return r.stdout + r.stderr
     except subprocess.TimeoutExpired:
         return 'TIMEOUT'
     except FileNotFoundError:

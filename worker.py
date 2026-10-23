@@ -80,7 +80,6 @@ class ConnectWorker(_Base):
 
         self._log('단말 연결 설정을 완료하기 위해 재부팅 합니다.')
         if need_reboot_cmd:
-            self._log('  (AT+CFUN=1,1 으로 재부팅 유도)')
             at_serial.send_at_logged(ser, 'AT+CFUN=1,1', wait=3, log_fn=self._log)
         ser.close()
         time.sleep(5)
@@ -112,11 +111,6 @@ class ReadWorker(_Base):
             if data is None:
                 self.done.emit(False, err)
                 return
-            self._log(f'  게이트웨이 IP : {data["gw_ip"]}')
-            self._log(f'  서브넷 마스크 : {data["subnet"]}')
-            self._log(f'  DHCP 서버    : {"ON" if data["dhcp_enabled"] else "OFF"}')
-            self._log(f'  DHCP 시작 IP : {data["dhcp_start"]}')
-            self._log(f'  DHCP 종료 IP : {data["dhcp_end"]}')
             self.config_read.emit(data)
             self.done.emit(True, '설정 읽기 완료')
 
