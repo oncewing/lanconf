@@ -131,15 +131,32 @@ AT+CFUN=1,1                      → 단말 재부팅
 
 ## 빌드 (Nuitka)
 
-```powershell
-# adb\adb.exe 먼저 배치 필수
-python -m nuitka --onefile --windows-disable-console --enable-plugin=pyqt5 --include-data-files=adb\adb.exe=adb\adb.exe --output-filename=lanconf.exe --output-dir=dist main.py
+### 사전 준비
+
+1. `adb\adb.exe` 배치 (Android Platform Tools에서 복사)
+2. 의존성 설치:
 ```
+pip install -r requirements.txt
+pip install nuitka
+```
+
+### 빌드 명령
+
+```powershell
+# PowerShell — 실행 정책 오류 시 앞에 추가
+# Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+
+python -m nuitka --onefile --windows-disable-console --enable-plugin=pyqt5 "--include-data-files=adb/adb.exe=adb/adb.exe" --output-filename=lanconf.exe --output-dir=dist main.py
+```
+
+> **주의**: `--include-data-files` 경로는 슬래시(`/`) 사용. 백슬래시는 Bash/PowerShell에서 이스케이프되어 오동작함.
+
+빌드 완료 후 `dist\lanconf.exe` 생성.
 
 - `--onefile`: 단일 exe 배포
 - `--include-data-files`: adb.exe 번들 포함 (`--include-data-dir` 아님)
 - `_adb_exe()`에서 `os.path.dirname(os.path.abspath(__file__))` 사용 (Nuitka 호환)
-- MinGW64 컴파일러 자동 다운로드 (최초 1회)
+- MinGW64 컴파일러 자동 다운로드 (최초 1회, 수 분 소요)
 
 ---
 
